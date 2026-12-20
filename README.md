@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="screenshots/swiftai-home.png" alt="SwiftAI Chatbot" width="800">
+</p>
 \# SwiftAI – Offline AI Chatbot
 
 
