@@ -1,4 +1,6 @@
 
+const API_BASE = "https://swiftai-58uo.onrender.com";
+
 const chatBox = document.getElementById("chatBox");
 const input = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
@@ -20,6 +22,14 @@ let messages = [];
 let chats = [];
 let currentChat = null;
 let busy = false;
+
+/* =================================
+   API HELPER
+================================= */
+
+function apiFetch(path, options = {}) {
+    return fetch(`${API_BASE}${path}`, options);
+}
 
 /* =================================
    CHAT FUNCTIONS
@@ -296,12 +306,12 @@ function exportChat() {
 }
 
 /* =================================
-   AUTOMATIC ONLINE/OFFLINE DETECTION
+   ONLINE/OFFLINE DETECTION
 ================================= */
 
 async function checkConnection() {
     try {
-        const response = await fetch("/api/status", {
+        const response = await apiFetch("/api/status", {
             cache: "no-store"
         });
 
@@ -311,41 +321,31 @@ async function checkConnection() {
 
         const data = await response.json();
 
-        const internetAvailable = data.internet_available;
-        const ollamaConnected = data.ollama === "connected";
-        const modelInstalled = data.model_installed;
+        const cloudAI = data.provider === "groq" ||
+            data.ai_provider === "groq" ||
+            data.ai_mode === "cloud";
 
-        if (!ollamaConnected) {
+        if (cloudAI && data.api_configured === false) {
             updateConnection(
-                "AI unavailable - Ollama disconnected",
-                "AI unavailable",
+                "Cloud AI API key missing",
+                "API key missing",
                 "#ef4444"
             );
 
             return;
         }
 
-        if (!modelInstalled) {
+        if (cloudAI) {
             updateConnection(
-                "AI unavailable - Model not installed",
-                "Model missing",
-                "#ef4444"
-            );
-
-            return;
-        }
-
-        if (internetAvailable) {
-            updateConnection(
-                "Internet connected | Local AI ready",
-                "Online | Local AI Ready",
+                "Internet connected | Cloud AI ready",
+                "Online | Cloud AI Ready",
                 "#34d399"
             );
 
         } else {
             updateConnection(
-                "No internet | Local AI ready",
-                "Offline | Local AI Ready",
+                "Backend connected | Check AI provider",
+                "Backend connected",
                 "#f59e0b"
             );
         }
@@ -372,6 +372,28 @@ function updateConnection(headerText, sidebarText, color) {
     if (statusDot) {
         statusDot.style.backgroundColor = color;
         statusDot.style.boxShadow = `0 0 8px ${color}`;
+    }
+}
+
+/* =================================
+   STREAM RESPONSE HANDLER
+================================= */
+
+function extractStreamContent(payload) {
+    if (!payload || payload === "[DONE]") {
+        return "";
+    }
+
+    try {
+        const data = JSON.parse(payload);
+
+        return data.choices?.[0]?.delta?.content ??
+            data.choices?.[0]?.message?.content ??
+            data.content ??
+            "";
+
+    } catch {
+        return payload;
     }
 }
 
@@ -406,7 +428,7 @@ async function sendMessage() {
     let answer = "";
 
     try {
-        const response = await fetch("/api/chat", {
+        const response = await apiFetch("/api/chat", {
             method: "POST",
 
             headers: {
@@ -419,7 +441,8 @@ async function sendMessage() {
         });
 
         if (!response.ok) {
-            throw new Error("Backend connection failed.");
+            const errorText = await response.text();
+            throw new Error(errorText || "Backend connection failed.");
         }
 
         if (!response.body) {
@@ -429,29 +452,58 @@ async function sendMessage() {
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
 
-        aiElement.querySelector(".message-text").textContent = "";
+        let buffer = "";
+
+        const messageText = aiElement.querySelector(".message-text");
+        messageText.textContent = "";
+
+        function displayChunk(chunk) {
+            if (!chunk) return;
+
+            answer += chunk;
+            messageText.textContent = answer;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function processLine(line) {
+            const trimmed = line.trim();
+
+            if (!trimmed) return;
+
+            if (trimmed.startsWith("data:")) {
+                const payload = trimmed.slice(5).trim();
+                displayChunk(extractStreamContent(payload));
+            } else {
+                displayChunk(trimmed);
+            }
+        }
 
         while (true) {
             const { value, done } = await reader.read();
 
             if (done) break;
 
-            answer += decoder.decode(value, {
+            buffer += decoder.decode(value, {
                 stream: true
             });
 
-            aiElement.querySelector(".message-text").textContent = answer;
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
 
-            chatBox.scrollTop = chatBox.scrollHeight;
+            lines.forEach(processLine);
         }
 
-        answer += decoder.decode();
+        buffer += decoder.decode();
+
+        if (buffer.trim()) {
+            processLine(buffer);
+        }
 
         if (!answer.trim()) {
             answer = "The AI returned an empty response.";
         }
 
-        aiElement.querySelector(".message-text").textContent = answer;
+        messageText.textContent = answer;
 
         addCopyButton(aiElement, answer);
 
@@ -486,7 +538,7 @@ async function loadMemories() {
     memoryList.textContent = "Loading memories...";
 
     try {
-        const response = await fetch("/api/memory");
+        const response = await apiFetch("/api/memory");
 
         if (!response.ok) {
             throw new Error("Could not load memories.");
@@ -543,7 +595,7 @@ async function addMemory() {
     addMemoryButton.disabled = true;
 
     try {
-        const response = await fetch("/api/memory", {
+        const response = await apiFetch("/api/memory", {
             method: "POST",
 
             headers: {
@@ -583,7 +635,7 @@ async function deleteMemory(information) {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             "/api/memory/item?information=" +
             encodeURIComponent(information),
 
@@ -615,7 +667,7 @@ async function clearAllMemories() {
     }
 
     try {
-        const response = await fetch("/api/memory", {
+        const response = await apiFetch("/api/memory", {
             method: "DELETE"
         });
 
