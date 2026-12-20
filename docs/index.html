@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiftAI - Offline Assistant</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="app">
+
+    <aside class="sidebar">
+
+        <div class="logo">SwiftAI</div>
+
+        <button id="newChat" class="new-chat">
+            + New Chat
+        </button>
+
+        <h4>Recent Chats</h4>
+        <div id="history" class="history"></div>
+
+        <div class="memory-section">
+            <h4>My Memories</h4>
+
+            <div id="memoryList" class="memory-list">
+                Loading memories...
+            </div>
+
+            <input
+                type="text"
+                id="memoryInput"
+                placeholder="Add a memory..."
+            >
+
+            <button id="addMemory" class="memory-button">
+                + Add Memory
+            </button>
+
+            <button id="clearMemory" class="clear-memory">
+                Clear All Memories
+            </button>
+
+            <p id="memoryStatus" class="memory-status"></p>
+        </div>
+
+        <div class="sidebar-footer">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="sidebarStatus">Checking connection...</span>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="header">
+            <div>
+                <h2>SwiftAI Assistant</h2>
+                <p id="connection">Checking connection...</p>
+            </div>
+
+            <div class="header-actions">
+                <span class="model">Qwen 0.5B</span>
+
+                <button id="exportChat" class="export-button">
+                    Export Chat
+                </button>
+            </div>
+        </header>
+
+        <section id="chatBox" class="chat-box">
+
+            <div class="welcome" id="welcome">
+                <div class="welcome-icon">SwiftAI</div>
+
+                <h1>Welcome to SwiftAI</h1>
+
+                <p>Your personal AI assistant that works offline.</p>
+
+                <div class="suggestions">
+                    <button data-prompt="Explain Python simply">
+                        Explain Python
+                    </button>
+
+                    <button data-prompt="Give me project ideas">
+                        Project ideas
+                    </button>
+
+                    <button data-prompt="Write a Python program to add two numbers">
+                        Write code
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <div class="input-area">
+
+            <textarea
+                id="messageInput"
+                placeholder="Ask SwiftAI anything..."
+                rows="1"
+            ></textarea>
+
+            <button id="sendButton">Send</button>
+
+        </div>
+
+        <p class="disclaimer">
+            SwiftAI automatically detects your internet connection
+            and uses your installed AI model.
+        </p>
+
+    </main>
+
+</div>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html>
